@@ -1,0 +1,462 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard – Examination Portal</title>
+    <link rel="stylesheet" href="~/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/line-awesome/1.3.0/line-awesome/css/line-awesome.min.css" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+</head>
+<body data-nav="nav-dashboard">
+
+    <div class="overlay" id="overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+            <div class="brand-text">
+                <span class="brand-title">ExamPortal</span>
+                <span class="brand-sub">Admin Panel</span>
+            </div>
+            <button class="sidebar-close-btn" id="sidebarCloseBtn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">MAIN</div>
+
+            <a href="index.html" class="nav-item" data-nav-id="nav-dashboard">
+                <i class="fa-solid fa-gauge-high"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <div class="nav-section-label">MANAGEMENT</div>
+
+            <div class="nav-item has-dropdown" data-nav-id="nav-users" onclick="toggleDropdown(this)">
+                <i class="fa-solid fa-users"></i>
+                <span>Users</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </div>
+            <div class="dropdown">
+                <a href="AddUser.html" class="dropdown-item" onclick="setSubActive(this,'nav-users')">
+                    <i class="fa-solid fa-user-plus"></i><span>Add User</span>
+                </a>
+                <a href="userList.html" class="dropdown-item" onclick="setSubActive(this,'nav-users')">
+                    <i class="fa-solid fa-list-ul"></i><span>User List</span>
+                </a>
+            </div>
+
+            <div class="nav-item has-dropdown" data-nav-id="nav-subject" onclick="toggleDropdown(this)">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Subject &amp; Que</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </div>
+            <div class="dropdown">
+                <a href="addSubject.html" class="dropdown-item" onclick="setSubActive(this,'nav-subject')">
+                    <i class="fa-solid fa-plus"></i><span>Add Subject</span>
+                </a>
+                <a href="SubjectList.html" class="dropdown-item" onclick="setSubActive(this,'nav-subject')">
+                    <i class="fa-solid fa-list"></i><span>Subject List</span>
+                </a>
+                <a href="AddQuestion.html" class="dropdown-item" onclick="setSubActive(this,'nav-subject')">
+                    <i class="fa-solid fa-circle-question"></i><span>Add Question</span>
+                </a>
+                <a href="QuestionList.html" class="dropdown-item" onclick="setSubActive(this,'nav-subject')">
+                    <i class="fa-solid fa-list-check"></i><span>Question List</span>
+                </a>
+                <a href="AddSubQuestion.html" class="dropdown-item" onclick="setSubActive(this,'nav-subject')">
+                    <i class="fa-solid fa-code-branch"></i><span>Add Sub Question</span>
+                </a>
+                <a href="SubQuestionList.html" class="dropdown-item" onclick="setSubActive(this,'nav-subject')">
+                    <i class="fa-solid fa-sitemap"></i><span>Sub Question List</span>
+                </a>
+            </div>
+
+            <div class="nav-item has-dropdown" data-nav-id="nav-evaluation" onclick="toggleDropdown(this)">
+                <i class="fa-solid fa-file-pdf"></i>
+                <span>Evaluation</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </div>
+            <div class="dropdown">
+                <a href="UploadPdf.html" class="dropdown-item" onclick="setSubActive(this,'nav-evaluation')">
+                    <i class="fa-solid fa-upload"></i><span>Upload PDF</span>
+                </a>
+                <a href="PdfList.html" class="dropdown-item" onclick="setSubActive(this,'nav-evaluation')">
+                    <i class="fa-solid fa-file-lines"></i><span>PDF List</span>
+                </a>
+                <a href="AssignPdf.html" class="dropdown-item" onclick="setSubActive(this,'nav-evaluation')">
+                    <i class="fa-solid fa-paper-plane"></i><span>Assign PDF</span>
+                </a>
+                <a href="PdfAssignDetails.html" class="dropdown-item" onclick="setSubActive(this,'nav-evaluation')">
+                    <i class="fa-solid fa-table-list"></i><span>PDF Assign Details</span>
+                </a>
+            </div>
+
+            <div class="nav-section-label">SYSTEM</div>
+
+            <a href="#" class="nav-item" data-nav-id="nav-settings">
+                <i class="fa-solid fa-gear"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sf-user">
+                <div class="sf-avatar"><i class="fa-solid fa-user-shield"></i></div>
+                <div class="sf-info">
+                    <span class="sf-name">Admin User</span>
+                    <span class="sf-role">Super Admin</span>
+                </div>
+            </div>
+            <a href="#" class="sf-logout" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></a>
+        </div>
+    </aside>
+
+    <div class="main-wrapper" id="mainWrapper">
+
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="breadcrumb">
+                    <i class="fa-solid fa-house"></i>
+                    <span>/</span>
+                    <span class="bc-active">Dashboard</span>
+                </div>
+            </div>
+
+            <div class="topbar-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" placeholder="Search anything..." />
+            </div>
+
+            <div class="topbar-right">
+                <div class="topbar-profile">
+                    <div class="tp-avatar"><i class="fa-solid fa-user-shield"></i></div>
+                    <span class="tp-name">Admin</span>
+                </div>
+            </div>
+        </header>
+
+
+        <main class="page-content">
+            @RenderBody()
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Dashboard Overview</h1>
+                    <p class="page-subtitle">Welcome back, Admin! Here's what's happening today.</p>
+                </div>
+                <div class="page-header-actions">
+                    <button class="btn-outline"><i class="fa-solid fa-download"></i> Export Report</button>
+                    <button class="btn-primary"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">1,248</span>
+                        <span class="stat-label">Total Students</span>
+                        <span class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> +12% this month</span>
+                    </div>
+                </div>
+                <div class="stat-card stat-purple">
+                    <div class="stat-icon"><i class="fa-solid fa-file-circle-check"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">342</span>
+                        <span class="stat-label">Exams Conducted</span>
+                        <span class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> +8% this month</span>
+                    </div>
+                </div>
+                <div class="stat-card stat-green">
+                    <div class="stat-icon"><i class="fa-solid fa-book-open"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">56</span>
+                        <span class="stat-label">Active Subjects</span>
+                        <span class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> +4 new</span>
+                    </div>
+                </div>
+                <div class="stat-card stat-orange">
+                    <div class="stat-icon"><i class="fa-solid fa-circle-question"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">4,820</span>
+                        <span class="stat-label">Total Questions</span>
+                        <span class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> +120 added</span>
+                    </div>
+                </div>
+                <div class="stat-card stat-red">
+                    <div class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">18</span>
+                        <span class="stat-label">Pending Evaluations</span>
+                        <span class="stat-change down"><i class="fa-solid fa-arrow-trend-down"></i> -3 from yesterday</span>
+                    </div>
+                </div>
+                <div class="stat-card stat-teal">
+                    <div class="stat-icon"><i class="fa-solid fa-file-pdf"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">89</span>
+                        <span class="stat-label">PDFs Assigned</span>
+                        <span class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> +15 this week</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-card chart-large">
+                    <div class="chart-header">
+                        <div>
+                            <h3 class="chart-title"><i class="fa-solid fa-chart-line"></i> Exam Performance Overview</h3>
+                            <p class="chart-sub">Monthly exam scores &amp; participation rate</p>
+                        </div>
+                        <div class="chart-actions">
+                            <button class="chart-btn active" id="btnMonthly">Monthly</button>
+                            <button class="chart-btn" id="btnWeekly">Weekly</button>
+                        </div>
+                    </div>
+                    <canvas id="performanceChart" height="110"></canvas>
+                </div>
+                <div class="chart-card chart-small">
+                    <div class="chart-header">
+                        <div>
+                            <h3 class="chart-title"><i class="fa-solid fa-chart-pie"></i> Subject Distribution</h3>
+                            <p class="chart-sub">Questions per subject</p>
+                        </div>
+                    </div>
+                    <canvas id="subjectChart" height="200"></canvas>
+                    <div class="doughnut-legend" id="doughnutLegend"></div>
+                </div>
+            </div>
+
+            <div class="mid-row">
+                <div class="table-card">
+                    <div class="table-card-header">
+                        <h3 class="chart-title"><i class="fa-solid fa-clipboard-list"></i> Recent Exams</h3>
+                        <a href="#" class="view-all">View All <i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="dash-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Exam Name</th>
+                                    <th>Subject</th>
+                                    <th>Date</th>
+                                    <th>Students</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>01</td>
+                                    <td><strong>Mid-Term Paper I</strong></td>
+                                    <td>Mathematics</td>
+                                    <td>15 Feb 2026</td>
+                                    <td>124</td>
+                                    <td><span class="badge-status badge-success">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>02</td>
+                                    <td><strong>Unit Test – Physics</strong></td>
+                                    <td>Physics</td>
+                                    <td>17 Feb 2026</td>
+                                    <td>98</td>
+                                    <td><span class="badge-status badge-success">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>03</td>
+                                    <td><strong>Final Term – Chemistry</strong></td>
+                                    <td>Chemistry</td>
+                                    <td>19 Feb 2026</td>
+                                    <td>210</td>
+                                    <td><span class="badge-status badge-warning">Ongoing</span></td>
+                                </tr>
+                                <tr>
+                                    <td>04</td>
+                                    <td><strong>Mock Test – CS</strong></td>
+                                    <td>Computer Science</td>
+                                    <td>22 Feb 2026</td>
+                                    <td>87</td>
+                                    <td><span class="badge-status badge-info">Scheduled</span></td>
+                                </tr>
+                                <tr>
+                                    <td>05</td>
+                                    <td><strong>Quarterly – Biology</strong></td>
+                                    <td>Biology</td>
+                                    <td>25 Feb 2026</td>
+                                    <td>145</td>
+                                    <td><span class="badge-status badge-info">Scheduled</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="activity-card">
+                    <div class="table-card-header">
+                        <h3 class="chart-title"><i class="fa-solid fa-bolt"></i> Recent Activity</h3>
+                        <a href="#" class="view-all">View All <i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <ul class="activity-list">
+                        <li class="activity-item">
+                            <div class="activity-icon ai-blue"><i class="fa-solid fa-user-plus"></i></div>
+                            <div class="activity-body">
+                                <p><strong>New student</strong> Rahul Sharma registered</p>
+                                <span class="activity-time"><i class="fa-regular fa-clock"></i> 10 mins ago</span>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon ai-green"><i class="fa-solid fa-file-circle-check"></i></div>
+                            <div class="activity-body">
+                                <p><strong>Exam completed:</strong> Mid-Term Paper I</p>
+                                <span class="activity-time"><i class="fa-regular fa-clock"></i> 45 mins ago</span>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon ai-purple"><i class="fa-solid fa-upload"></i></div>
+                            <div class="activity-body">
+                                <p><strong>PDF uploaded:</strong> Physics_Final.pdf</p>
+                                <span class="activity-time"><i class="fa-regular fa-clock"></i> 1 hr ago</span>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon ai-orange"><i class="fa-solid fa-circle-question"></i></div>
+                            <div class="activity-body">
+                                <p><strong>120 new questions</strong> added to Question Bank</p>
+                                <span class="activity-time"><i class="fa-regular fa-clock"></i> 2 hrs ago</span>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon ai-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="activity-body">
+                                <p><strong>Pending evaluation</strong> flagged for review</p>
+                                <span class="activity-time"><i class="fa-regular fa-clock"></i> 3 hrs ago</span>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon ai-teal"><i class="fa-solid fa-paper-plane"></i></div>
+                            <div class="activity-body">
+                                <p><strong>PDF assigned</strong> to 35 students – Chemistry</p>
+                                <span class="activity-time"><i class="fa-regular fa-clock"></i> 5 hrs ago</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="bottom-row">
+                <div class="mini-card">
+                    <div class="table-card-header">
+                        <h3 class="chart-title"><i class="fa-solid fa-trophy"></i> Top Performers</h3>
+                        <a href="#" class="view-all">View All <i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <ul class="performer-list">
+                        <li class="performer-item">
+                            <span class="rank rank-gold">1</span>
+                            <div class="performer-avatar">A</div>
+                            <div class="performer-info"><strong>Ananya Singh</strong><span>Mathematics</span></div>
+                            <span class="performer-score">98%</span>
+                        </li>
+                        <li class="performer-item">
+                            <span class="rank rank-silver">2</span>
+                            <div class="performer-avatar">R</div>
+                            <div class="performer-info"><strong>Rohit Meena</strong><span>Physics</span></div>
+                            <span class="performer-score">96%</span>
+                        </li>
+                        <li class="performer-item">
+                            <span class="rank rank-bronze">3</span>
+                            <div class="performer-avatar">P</div>
+                            <div class="performer-info"><strong>Priya Sharma</strong><span>Computer Science</span></div>
+                            <span class="performer-score">94%</span>
+                        </li>
+                        <li class="performer-item">
+                            <span class="rank">4</span>
+                            <div class="performer-avatar">K</div>
+                            <div class="performer-info"><strong>Karan Patel</strong><span>Chemistry</span></div>
+                            <span class="performer-score">91%</span>
+                        </li>
+                        <li class="performer-item">
+                            <span class="rank">5</span>
+                            <div class="performer-avatar">S</div>
+                            <div class="performer-info"><strong>Sneha Joshi</strong><span>Biology</span></div>
+                            <span class="performer-score">89%</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="mini-card">
+                    <div class="table-card-header">
+                        <h3 class="chart-title"><i class="fa-solid fa-chart-bar"></i> Subject Pass Rate</h3>
+                    </div>
+                    <div class="progress-list">
+                        <div class="progress-item">
+                            <div class="progress-label"><span>Mathematics</span><span>88%</span></div>
+                            <div class="progress-bar-wrap"><div class="progress-bar pb-blue" style="width:88%"></div></div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label"><span>Physics</span><span>75%</span></div>
+                            <div class="progress-bar-wrap"><div class="progress-bar pb-purple" style="width:75%"></div></div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label"><span>Chemistry</span><span>82%</span></div>
+                            <div class="progress-bar-wrap"><div class="progress-bar pb-green" style="width:82%"></div></div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label"><span>Computer Science</span><span>91%</span></div>
+                            <div class="progress-bar-wrap"><div class="progress-bar pb-orange" style="width:91%"></div></div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label"><span>Biology</span><span>69%</span></div>
+                            <div class="progress-bar-wrap"><div class="progress-bar pb-red" style="width:69%"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mini-card">
+                    <div class="table-card-header">
+                        <h3 class="chart-title"><i class="fa-solid fa-calendar-days"></i> Upcoming Exams</h3>
+                        <a href="#" class="view-all">View All <i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <ul class="upcoming-list">
+                        <li class="upcoming-item">
+                            <div class="upcoming-date"><span class="ud-day">22</span><span class="ud-month">FEB</span></div>
+                            <div class="upcoming-info"><strong>Mock Test – CS</strong><span><i class="fa-solid fa-location-dot"></i> Lab 3, Block B</span></div>
+                            <span class="badge-status badge-info">Scheduled</span>
+                        </li>
+                        <li class="upcoming-item">
+                            <div class="upcoming-date"><span class="ud-day">25</span><span class="ud-month">FEB</span></div>
+                            <div class="upcoming-info"><strong>Quarterly – Biology</strong><span><i class="fa-solid fa-location-dot"></i> Hall A</span></div>
+                            <span class="badge-status badge-info">Scheduled</span>
+                        </li>
+                        <li class="upcoming-item">
+                            <div class="upcoming-date"><span class="ud-day">02</span><span class="ud-month">MAR</span></div>
+                            <div class="upcoming-info"><strong>Final – Mathematics</strong><span><i class="fa-solid fa-location-dot"></i> Exam Hall 1</span></div>
+                            <span class="badge-status badge-warning">Prep</span>
+                        </li>
+                        <li class="upcoming-item">
+                            <div class="upcoming-date"><span class="ud-day">05</span><span class="ud-month">MAR</span></div>
+                            <div class="upcoming-info"><strong>Unit Test – Physics</strong><span><i class="fa-solid fa-location-dot"></i> Room 101</span></div>
+                            <span class="badge-status badge-warning">Prep</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="footer">
+            <span>&copy; 2026 <strong>Examination Portal</strong>. All rights reserved.</span>
+            <span>Designed &amp; Developed by <strong>DCS Technosis</strong></span>
+        </footer>
+    </div>
+
+    <script src="~/js/script.js"></script>
+</body>
+</html>

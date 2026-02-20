@@ -1,0 +1,193 @@
+﻿
+@{
+    ViewData["Title"] = "SubmenuList";
+    Layout = "~/Views/Shared/_UniversityLayout.cshtml";
+}
+
+<style>
+    .card {
+        padding: 1px 3px;
+        border: 1px solid #d8d1d1;
+        border-radius: 5px 5px 5px 5px;
+        margin: 5px 0px;
+    }
+
+    .card-header a {
+        font-size: 15px;
+        font-weight: 800;
+        margin-left: 14px;
+        color: #0cb130;
+    }
+
+        .card-header a i {
+            padding-right: 5px;
+            color: #1e3cef;
+        }
+
+    .tblsubmenu {
+        width: 100%;
+    }
+
+        .tblsubmenu th {
+            border: 1px solid #e2e2e2;
+            background: #d2d2d2;
+            padding: 4px 2px;
+        }
+
+        .tblsubmenu td {
+            padding: 3px 2px;
+        }
+</style>
+<script>
+    $(document).ready(function () {
+           fn_BindGridList();
+       });
+
+           function fn_BindGridList() {
+           $('#global-loader').show();
+           var strMenuName = $('#txt_menunameF').val() || "";
+           $.ajax({
+               type: "GET",
+                     url: API_BASE_URL+"Setting/subMenuList",
+               data: { strMenuName: strMenuName },
+               // headers: {
+               //     "Authorization": "Bearer " + sessionStorage.getItem("jwt") // optional
+               // },
+               success: function (result) {
+                   if (result.error === "OK") {
+                       var catH = "<div id='accordion'>";
+                       if (result.rowCNT > 0) {
+                           var data = result.dtRecent;
+                           for (var i = 0; i < data.length; i++) {
+                               catH += "<div class='card'>";
+                               catH += "<div class='card-header' id='level_" + data[i].intMenuID + "' style='padding:6px 20px;'>";
+                               catH += "<h5 class='mb-0 mt-0 font-14'>";
+                               catH += "<a data-bs-toggle='collapse' data-bs-parent='#accordion' ";
+                               catH += "onclick='fn_BindSubMenuDetails(\"" + data[i].strMenuName + "\",\"" + data[i].intMenuID + "\",\"divdetail_" + data[i].intMenuID + "\")' ";
+                               catH += "href='#collapse_" + data[i].intMenuID + "' class='text-dark collapsed'>";
+                               catH += "<i class='fa fa-caret-down'></i> " + data[i].strMenuName + "</a>";
+                               catH += "<input type='button' value='Add New' class='btn btn-success btn-sm'";
+                               catH += "style='float:right;'";
+                               catH += "onclick='fn_ShowAddSubMenu(\"" + data[i].strMenuName + "\",\"" + data[i].intMenuID + "\")' />";
+                               catH += "</h5></div>";
+                               catH += "<div id='collapse_" + data[i].intMenuID + "' class='collapse' ";
+                               catH += "aria-labelledby='level_" + data[i].intMenuID + "'>";
+                               catH += "<div class='card-body' style='padding-top:0px;'>";
+                               catH += "<div id='divdetail_" + data[i].intMenuID + "'></div>";
+                               catH += "</div></div></div>";
+                           }
+                       }
+                       else {
+                           catH += "<div class='text-center p-3'>No Record Found!</div>";
+                       }
+
+                       catH += "</div>";
+                       $('#tbl_gridList').html(catH);
+                   }
+                   else {
+                       SlimNotifierJs.notification('error', 'Error', result.MESSAGE, 3000);
+                   }
+
+                   $('#global-loader').hide();
+               },
+               error: function () {
+                   SlimNotifierJs.notification('error', 'Error', 'API error occurred', 3000);
+                   $('#global-loader').hide();
+               }
+           });
+       }
+
+
+       function fn_BindSubMenuDetails(_menuName, _menuID, _divID) {
+           debugger
+           if ($('#' + _divID).html() !== "") {
+               return;
+           }
+           $('#global-loader').show();
+           $.ajax({
+               type: "GET",
+                     url: API_BASE_URL+"Setting/subMenuDetailsList",
+               data: { menuID: _menuID },
+               // headers: {
+               //     "Authorization": "Bearer " + sessionStorage.getItem("jwt") // optional
+               // },
+               success: function (result) {
+                   var hTable = "<table class='tblsubmenu' style='font-size:12px; width:100%;'>";
+                   hTable += "<thead><tr>";
+                   hTable += "<th>Sr. No.</th>";
+                   hTable += "<th>Menu Name</th>";
+                   hTable += "<th>Submenu Name</th>";
+                   hTable += "<th>View In Menu</th>";
+                   hTable += "<th>Controller</th>";
+                   hTable += "<th>Action</th>";
+                   hTable += "</tr></thead><tbody>";
+
+                   if (result.error === "OK" && result.rowCNT > 0) {
+
+                       var _d = result.dtRecent;
+
+                       for (var i = 0; i < _d.length; i++) {
+
+                           hTable += "<tr>";
+                           hTable += "<td>" + (i + 1) + "</td>";
+                           hTable += "<td>" + _menuName + " [" + _d[i].intMenuID + "]</td>";
+                           hTable += "<td>" + _d[i].strSubMenuName + " [" + _d[i].intSubMenuID + "]</td>";
+
+                           hTable += "<td>";
+                           hTable += (_d[i].ynMenuItem === "Y")
+                               ? "<span class='custom-badge status-green'>Yes</span>"
+                               : "<span class='custom-badge status-red'>No</span>";
+                           hTable += "</td>";
+
+                           hTable += "<td>" + _d[i].strControllerName + "</td>";
+                           hTable += "<td>" + _d[i].strActionName + "</td>";
+                           hTable += "</tr>";
+                       }
+                   }
+                   else {
+                       hTable += "<tr><td colspan='6' style='text-align:center;color:#ff0c0c;'>No Record Found</td></tr>";
+                   }
+
+                   hTable += "</tbody></table>";
+
+                   $('#' + _divID).html(hTable);
+                   $('#global-loader').hide();
+               },
+               error: function () {
+                   $('#global-loader').hide();
+                   SlimNotifierJs.notification('error', 'Error', 'API error occurred', 3000);
+               }
+           });
+       }
+
+
+</script>
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-success text-white">
+            <div class="page-title">
+                <h6>Sub Menu List</h6>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card-box">
+                    <div class="card-block">
+
+                        <div class="table-responsive" id="tbl_gridList">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+@* <div class="modal fade bd-example-modal-lg" id="dvaddsubMenu" tabindex="-1" role="dialog" aria-labelledby="dvaddsubMenu" aria-hidden="true">
+    @Html.Partial("_addSubMenu")
+
+</div> *@
+
+
+

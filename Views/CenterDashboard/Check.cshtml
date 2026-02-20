@@ -1,0 +1,227 @@
+﻿@{
+    Layout = null;
+    var pdfPath = "/pdfs/sample.pdf";   // dynamic hoga later
+    var copyId = 123;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Copy Evaluation</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .toolbar {
+            width: 70px;
+            background: #eaf5ef;
+            padding: 8px;
+            text-align: center;
+            border-right: 1px solid #ccc;
+        }
+
+            .toolbar button {
+                width: 45px;
+                height: 35px;
+                margin: 4px 0;
+                font-size: 16px;
+                cursor: pointer;
+            }
+
+        .pdf-area {
+            flex: 1;
+            position: relative;
+            background: #999;
+            overflow: auto;
+        }
+
+        canvas {
+            display: block;
+            background: #fff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+
+        #markCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2; /* PDF ke upar */
+            pointer-events: auto;
+        }
+
+        .right-panel {
+            width: 300px;
+            background: #f5f5f5;
+            padding: 10px;
+            border-left: 1px solid #ccc;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- LEFT TOOLBAR -->
+        <div class="toolbar">
+            @for (int i = 0; i <= 9; i++)
+            {
+                <button draggable="true" ondragstart="drag(event,'@i')">@i</button>
+            }
+            <hr />
+            <button draggable="true" ondragstart="drag(event,'✔')">✔</button>
+            <button draggable="true" ondragstart="drag(event,'❌')">❌</button>
+        </div>
+
+        <!-- PDF AREA -->
+        <div class="text-center">
+            <h2>Evaluator</h2>
+        </div>
+        <div class="pdf-area">
+            <canvas id="pdfCanvas"></canvas>
+            <canvas id="markCanvas"></canvas>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="right-panel">
+            <h3>Evaluation</h3>
+            <p><b>Copy ID:</b> @copyId</p>
+            <p><b>Time:</b> <span id="timeSpent">0m 0s</span></p>
+
+            <ul id="markList"></ul>
+            <p><b>Total Marks:</b> <span id="totalMarks">0</span></p>
+
+            <button onclick="clearMarks()">Clear Marks</button>
+            <br /><br />
+            <button style="width:100%;height:40px;background:red;color:white"
+                    onclick="finishPaper()">
+                Finish Copy
+            </button>
+        </div>
+
+    </div>
+
+    <!-- PDF.js (STABLE LEGACY VERSION) -->
+    <script src="https://unpkg.com/pdfjs-dist@3.10.111/legacy/build/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://unpkg.com/pdfjs-dist@3.10.111/legacy/build/pdf.worker.min.js";
+    </script>
+
+    <script>
+        let pdfDoc=null, pageNo=1, scale=1.5;
+        let selectedMark=null;
+        let totalMarks=0;
+        let seconds=0, timer=null;
+
+        const pdfCanvas=document.getElementById("pdfCanvas");
+        const markCanvas=document.getElementById("markCanvas");
+        const pdfCtx=pdfCanvas.getContext("2d");
+        const markCtx=markCanvas.getContext("2d");
+
+        /* ---------------- TIMER ---------------- */
+        function startTimer(){
+            timer=setInterval(()=>{
+                seconds++;
+                document.getElementById("timeSpent").innerText =
+                    Math.floor(seconds/60)+"m "+(seconds%60)+"s";
+            },1000);
+        }
+        function stopTimer(){ clearInterval(timer); }
+
+        /* ---------------- PDF LOAD ---------------- */
+        pdfjsLib.getDocument("@pdfPath").promise.then(pdf=>{
+            pdfDoc=pdf;
+            renderPage();
+            startTimer();
+        });
+
+        function renderPage(){
+            pdfDoc.getPage(pageNo).then(page=>{
+                const viewport=page.getViewport({scale});
+                pdfCanvas.width=viewport.width;
+                pdfCanvas.height=viewport.height;
+                markCanvas.width=viewport.width;
+                markCanvas.height=viewport.height;
+                page.render({canvasContext:pdfCtx, viewport});
+            });
+        }
+
+        /* ---------------- DRAG DROP ---------------- */
+        function drag(ev,val){ ev.dataTransfer.setData("mark",val); }
+
+        markCanvas.addEventListener("dragover",e=>e.preventDefault());
+
+        markCanvas.addEventListener("drop",function(e){
+            e.preventDefault();
+            const mark=e.dataTransfer.getData("mark");
+            const rect=markCanvas.getBoundingClientRect();
+            const x=e.clientX-rect.left;
+            const y=e.clientY-rect.top;
+
+            markCtx.font="24px Arial";
+            markCtx.fillStyle="red";
+            markCtx.fillText(mark,x,y);
+
+            addMark(mark);
+            saveAnnotation(mark,x,y);
+        });
+
+        /* ---------------- RIGHT PANEL ---------------- */
+        function addMark(mark){
+            const li=document.createElement("li");
+            li.innerText="Page "+pageNo+" : "+mark;
+            document.getElementById("markList").appendChild(li);
+
+            if(!isNaN(mark)){
+                totalMarks+=parseInt(mark);
+                document.getElementById("totalMarks").innerText=totalMarks;
+            }
+        }
+
+        function clearMarks(){
+            markCtx.clearRect(0,0,markCanvas.width,markCanvas.height);
+        }
+
+        /* ---------------- SAVE ---------------- */
+        function saveAnnotation(mark,x,y){
+            fetch("/Evaluation/SaveAnnotation",{
+                method:"POST",
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                    answerSheetId:@copyId,
+                    pageNo:pageNo,
+                    markText:mark,
+                    x:x,
+                    y:y
+                })
+            });
+        }
+
+        function finishPaper(){
+            stopTimer();
+            fetch("/Evaluation/FinishPaper",{
+                method:"POST",
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                    answerSheetId:@copyId,
+                    totalMarks:totalMarks,
+                    timeSpentSeconds:seconds
+                })
+            }).then(()=>{
+                alert("Copy Checked Successfully");
+                location.href="/Evaluation/NextCopy";
+            });
+        }
+    </script>
+
+</body>
+</html>

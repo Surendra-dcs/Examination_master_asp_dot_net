@@ -1,0 +1,262 @@
+﻿@model VSU.Models.RoleVM
+@{
+    ViewData["Title"] = "RoleList";
+    Layout = "~/Views/Shared/_UniversityLayout.cshtml";
+}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-success text-white">
+            <div class="page-title">
+                <h4>Add Role</h4>
+            </div>
+        </div>        
+        <div class="card-body">
+                <!-- ASP.NET Core Form -->
+                <form id="roleForm">
+                    <div class="row">
+                        <div class="col-lg-4">
+                            <div class="row">
+                                <div class="col-lg-12 col-sm-6 col-12">
+                                    <input type="hidden" id="hdRoleIDE" />
+                                    <div class="form-group">
+                                        <label>Role Name</label>
+                                        <input asp-for="RoleName" class="form-control" placeholder="New Role Name" />
+                                        <span asp-validation-for="RoleName" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-lg-12 col-sm-6 col-12">
+                                    <div class="form-group">
+                                        <label>Role Description</label>
+                                        <input asp-for="RoleDescription" class="form-control" placeholder="New Role Description" />
+                                        <span asp-validation-for="RoleDescription" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-lg-12 col-sm-6 col-12">
+                                    <div class="form-group">
+                                        <label>Status</label>
+                                        <select asp-for="RoleStatus" class="form-control">
+                                            <option value="">--Select--</option>
+                                            <option value="true">Enable</option>
+                                            <option value="false">Disable</option>
+                                        </select>
+                                        <span asp-validation-for="RoleStatus" class="text-danger"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row" style="float:right;">
+                                <div class="col-lg-12">
+                                    <button type="button" class="btn btn-success" id="btnSave" onclick="saveRole()">Add Record</button>
+                                    <button type="button" class="btn btn-success" style="display:none" id="btnUpdate" onclick="updateRole()">Update</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Side List -->
+                        <div class="col-lg-8">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="row">
+                                    <h6 style="padding-left:25px;font-weight:700;">
+                                        Role List
+                                    </h6>
+                                    </div>
+                                    <div class="row filter">
+                                        <div class="col-md-3">                                            
+                                            <div class="form-group">
+                                                <label>Role Name</label>
+                                                <input type="text" class="form-control" placeholder="Role Name" id="txt_rolenameF" />
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-3" style="margin-top:40px;">
+                                            <button type="button"
+                                                    class="btn btn-success"
+                                                    onclick="BindDataList();">
+                                                Search
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="responsive-table-plugin" style="margin-top:10px;">
+                                        <div class="table-rep-plugin">
+                                            <div id="dv_tableData"
+                                                 class="table-responsive"
+                                                 data-pattern="priority-columns">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>       
+    </div>
+</div>
+@* @section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+ *@
+<!-- Modal -->
+@* <div class="modal fade bd-example-modal-lg" id="editModal" tabindex="-1" role="dialog" aria-hidden="true">
+    @Html.Partial("_EditRole");
+</div> *@
+
+
+<script>
+    $(document).ready(function () {
+        debugger
+        BindDataList();
+    });
+    var data=[]; 
+    function BindDataList() {
+        debugger
+        $('#global-loader').show();
+        $('#btnSave').show();
+        $('#btnUpdate').hide();
+        var strRole = $('#txt_rolenameF').val();
+        $.ajax({
+            type:"POST",
+            url:API_BASE_URL+"setting/roleList",
+            contentType:"application/json",
+             data: JSON.stringify({
+             roleName: strRole
+             }),
+            success: function (result) {
+                if (result.error === "OK") {
+                    var catH = "<table class='table table-hover custom-table datanew'>";
+                    catH += "<thead><tr>";
+                    catH += "<th>ROLE</th><th>DESCRIPTION</th><th>STATUS</th><th>ACTION</th>";
+                    catH += "</tr></thead><tbody>";
+                    if (result.rowcount > 0) {
+                        data = result.record;
+                        for (var i = 0; i < data.length; i++) {
+                            catH += "<tr>";
+                            catH += "<td>" + data[i].RoleName + "</td>";
+                            catH += "<td>" + data[i].RoleDescr + "</td>";
+                            catH += "<td>";
+                            if (data[i].STATUS == 1) {
+                                catH += "<span class='badges bg-lightgreen'>Active</span>";
+                            } else {
+                                catH += "<span class='badges bg-lightred'>Inactive</span>";
+                            }
+                            catH += "</td>";
+
+                            catH += "<td>";
+                            catH += "<a class='me-3' href='javascript:void(0);' ";
+                            catH += "onclick='fn_ShowUpdateRole(" + data[i].RoleID + ")'>";
+                            catH += "<img src='../../image/edit.svg' alt='Edit'></a>";
+                            catH += "</td>";
+
+                            catH += "</tr>";
+                        }
+                    }
+                    else {
+                        catH += "<tr><td colspan='4' class='tdnorecord'>No Record Found!</td></tr>";
+                    }
+
+                    catH += "</tbody></table>";
+
+                    $('#dv_tableData').html(catH);
+                }
+                else {
+                    SlimNotifierJs.notification('error', 'Error', result.MESSAGE, 3000);
+                }
+
+                $('#global-loader').hide();
+            },
+            error: function () {
+                SlimNotifierJs.notification('error', 'Error', 'API error occured', 3000);
+                $('#global-loader').hide();
+            }
+        });
+    }
+
+
+    function saveRole()
+    {
+         debugger
+        var roleData = {
+                roleName: $("#RoleName").val(),
+                roleDescription: $("#RoleDescription").val(),
+                roleStatus: $("#RoleStatus").val() === "true"
+                       };
+           $.ajax({
+            url:API_BASE_URL+"setting/saveRole",
+            type:"POST",
+            contentType:"application/json",
+            // headers: {
+            //     "Authorization": "Bearer Context.Session.GetString("jwt")"
+            // },
+            data: JSON.stringify(roleData),
+            success: function (result) {
+                if (result.error === "OK") {
+                    SlimNotifierJs.notification('success', 'Success', result.MESSAGE, 3000);
+                    $("#roleForm")[0].reset();
+                    BindDataList();
+                } else {
+                    SlimNotifierJs.notification('error', 'Error', result.MESSAGE, 3000);
+                }
+            },
+            error: function (xhr) {
+                SlimNotifierJs.notification('error', 'Error', xhr.responseText, 3000);
+            }
+           });
+    }
+
+     function fn_ShowUpdateRole(_id) {
+        $('#btnSave').hide();
+        $('#btnUpdate').show();
+        for (var i = 0; i < data.length; i++) {
+            if (data[i].RoleID == _id) {
+                $('#RoleName').val(data[i].RoleName);
+                $('#RoleDescription').val(data[i].RoleDescr);
+                $('#hdRoleIDE').val(data[i].RoleID);
+                $('#RoleStatus').val(data[i].STATUS);
+                break;
+            }
+        }
+    }
+
+     function updateRole() {
+        var statusVal = $("#RoleStatus").val();
+        if (statusVal === "") {
+            SlimNotifierJs.notification('warning', 'Warning', 'Please select status', 3000);
+            return;
+        }
+
+        var roleData = {
+            roleId: $("#hdRoleIDE").val(),
+            roleName: $("#RoleName").val(),
+            roleDescription: $("#RoleDescription").val(),
+            roleStatus: statusVal === "true"
+        };
+
+        $.ajax({
+            url: API_BASE_URL+"setting/updateRole",
+            type: "PUT",
+            contentType: "application/json",
+            data: JSON.stringify(roleData),
+            success: function (result) {
+                if (result.error === "OK") {
+                    SlimNotifierJs.notification('success', 'Update Successfully ', result.MESSAGE, 3000);
+                     $('#RoleName').val('');
+                     $('#RoleDescription').val('');
+                     $('#RoleStatus').val('');
+                    BindDataList();
+                } else {
+                    SlimNotifierJs.notification('error', 'Error', result.MESSAGE, 3000);
+                }
+            },
+            error: function () {
+                SlimNotifierJs.notification('error', 'Error', 'Update failed', 3000);
+
+            }
+        });
+    }
+
+</script>

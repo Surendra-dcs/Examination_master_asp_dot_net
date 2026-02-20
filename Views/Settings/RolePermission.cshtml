@@ -1,0 +1,281 @@
+﻿
+@{
+    ViewData["Title"] = "RolePermission";
+    Layout = "~/Views/Shared/_UniversityLayout.cshtml";
+}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<style>
+    .table th {
+        text-align: center;
+        padding: 1px 3px !important;
+        border: 1px solid #dadada !important;
+        background: #c5b6ca;
+        font-size: 11px;
+    }
+
+    .table td {
+        text-align: center;
+        padding: 1px 3px !important;
+        border: 1px solid #dadada !important;
+    }
+
+    .table .tdmanimenu {
+        color: #009c0c;
+        font-weight: 700;
+        font-size: 11px;
+        text-align: left;
+    }
+
+    .table .tdsubmenu {
+        color: #212121;
+        font-weight: 500;
+        font-size: 11px;
+        padding-left: 20px !important;
+        text-align: left;
+    }
+
+    .btn-xs {
+        font-size: 9px;
+        line-height: 10px;
+    }
+
+    .usertable {
+    }
+
+        .usertable th {
+            padding: 7px 2px !important;
+            text-align: left
+        }
+
+        .usertable td {
+            padding: 7px 2px !important;
+            text-align: left
+        }
+
+    [type="checkbox"]:not(:checked), [type="checkbox"]:checked {
+        position: static !important;
+        left: auto !important;
+    }
+    a{
+        padding-left: 65px;
+    }
+</style>
+<script type="text/javascript">
+    $(document).ready(function () {
+        debugger
+        BindRoleDDLList();
+    });
+   function BindRoleDDLList() {
+     $.ajax({
+    type: "GET",
+    url: API_BASE_URL+"Setting/roles",
+    data:{},
+    success: function (result) {
+        var html = '<option value="">-- Select Role --</option>';
+        $.each(result, function (i, item) {
+            html += `<option value="${item.roleId}">${item.roleName}</option>`;
+        });
+        $("#ddlroleF").html(html);
+        $("#ddlroleF").selectpicker('refresh'); 
+    }
+   });
+}
+    function fnGetFiterData() {
+        BindPermissionList();
+    }
+    var data = [];
+   function BindPermissionList() {
+    var strRole = $('#ddlroleF').val();
+    if (strRole != "") {
+        $("#tbl_permissionList").html('');
+        $('#global-loader').show();
+
+        $.ajax({
+            type: "GET",
+            url: API_BASE_URL+"Setting/GetPermission",
+            dataType: 'json',
+            data: { roleId: strRole },
+            success: function (result) {
+                var hTable = "<table class='table'>";
+                hTable += "<tr>";
+                hTable += "<th rowspan='2' style='vertical-align:middle;'>Resourse</th>";
+                hTable += "<th colspan='6'>Permission</th></tr>";
+                hTable += "<tr><th>View</th><th>Add</th><th>Edit</th><th>Delete</th><th>Excel</th><th>Action</th></tr>";
+
+                if (result.rowcount != 0) {
+
+                    var data = result.record;
+
+                    for (var i = 0; i < data.length; i++) {
+
+                        if (i == 0 || data[i - 1].intMenuID != data[i].intMenuID) {
+                            hTable += "<tr><td colspan='7' class='tdmanimenu'>";
+                            hTable += "<i class='fa fa-caret-square-o-down'></i> " + data[i].strMenuName + "</td></tr>";
+                        }
+
+                        hTable += "<tr>";
+                        hTable += "<td class='tdsubmenu'>" + data[i].strSubMenuName + "</td>";
+                        hTable += "<td><input type='checkbox' class='chk' id='chkview_" + data[i].intSubMenuID + "' " + (data[i].boolView ? "checked" : "") + " /></td>";
+                        hTable += "<td><input type='checkbox' class='chk' id='chkadd_" + data[i].intSubMenuID + "' " + (data[i].boolAdd ? "checked" : "") + " /></td>";
+                        hTable += "<td><input type='checkbox' class='chk' id='chkedit_" + data[i].intSubMenuID + "' " + (data[i].boolEdit ? "checked" : "") + " /></td>";
+                        hTable += "<td><input type='checkbox' class='chk' id='chkdel_" + data[i].intSubMenuID + "' " + (data[i].boolDelete ? "checked" : "") + " /></td>";
+                        hTable += "<td><input type='checkbox' class='chk' id='chkexcel_" + data[i].intSubMenuID + "' " + (data[i].boolExcel ? "checked" : "") + " /></td>";
+
+                        var actionType = data[i].intPermissionID == "0" ? "ADD" : "UPDATE";
+
+                        hTable += "<td>";
+                        hTable += "<input type='button' class='btn btn-success btn-xs' disabled ";
+                        hTable += "id='btn" + data[i].intSubMenuID + "' ";
+                        hTable += "value='Update' ";
+                        hTable += "onclick='fn_SetRolePermission(\"" + actionType + "\",\"" +
+                            data[i].intMenuID + "\",\"" +
+                            data[i].intSubMenuID + "\",\"" +
+                            strRole + "\",\"" +
+                            data[i].intPermissionID + "\")' />";
+                        hTable += "</td>";
+
+                        hTable += "</tr>";
+                    }
+                }
+                else {
+                    hTable += "<tr><td colspan='7' style='text-align:center;color:red;'>No Record Found</td></tr>";
+                }
+
+                hTable += "</table>";
+                $("#tbl_permissionList").html(hTable);
+                $(".chk").on('change', function () {
+                    var id = $(this).attr("id").split("_")[1];
+                    $('#btn' + id).prop('disabled', false);
+                });
+
+                if (result.error === "OK") {
+
+                    var _du = result.recordUsr;
+                    $('#dv_usercnt').show();
+                    $('#sprolename').html($('#ddlroleF option:selected').text());
+                    $('#h3cnt').html(result.rowcountUsr);
+                    var htusr = "<table class='table table-hover usertable'>";
+                    htusr += "<tr><th>Name</th><th>Login ID</th></tr>";
+                    if (result.rowcountUsr != 0) {
+                        for (var i = 0; i < _du.length; i++) {
+                            htusr += "<tr>";
+                            htusr += "<td><a target='_blank' href='/Employee/EditEmployee?_empID=" + _du[i].empid + "'>" + _du[i].empName + "</a></td>";
+                            htusr += "<td>" + _du[i].logiID + "</td>";
+                            htusr += "</tr>";
+                        }
+                    }
+                    else {
+                        htusr += "<tr><td colspan='2' style='text-align:center;'>There is no user in this role.</td></tr>";
+                    }
+
+                    htusr += "</table>";
+                    $('#tbl_userList').html(htusr);
+                }
+                $('#global-loader').hide();
+            },
+            error: function () {
+                $('#global-loader').hide();
+            }
+        });
+    }
+    else {
+        SlimNotifierJs.notification('error', 'Error', 'Please Select Valid Role To get Permission.', 3000);
+    }
+}
+    function fn_SetRolePermission(mode, menuid, submenuid, roleid, permissionid) {
+    var dataObj = {
+        Mode: mode,
+        MenuId: menuid,
+        SubMenuId: submenuid,
+        RoleId: roleid,
+        PermissionId: permissionid,
+        CanView: $('#chkview_' + submenuid).is(':checked'),
+        CanAdd: $('#chkadd_' + submenuid).is(':checked'),
+        CanEdit: $('#chkedit_' + submenuid).is(':checked'),
+        CanDelete: $('#chkdel_' + submenuid).is(':checked'),
+        CanExcel: $('#chkexcel_' + submenuid).is(':checked')
+    };
+
+    $('#global-loader').show();
+
+    $.ajax({
+        type: "POST",
+        url: "https://localhost:7081/api/Setting/rolePerm",
+        contentType: "application/json",
+        data: JSON.stringify(dataObj),
+        success: function (result) {
+            if (result.status === "OK") {
+                SlimNotifierJs.notification('success', 'Success', result.message, 3000);
+                BindPermissionList();
+            } else {
+                SlimNotifierJs.notification('error', 'Error', result.message, 3000);
+            }
+            $('#global-loader').hide();
+        },
+        error: function () {
+            SlimNotifierJs.notification('error', 'Error', 'Server error', 3000);
+            $('#global-loader').hide();
+        }
+    });
+}
+
+</script>
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-success text-white">
+            <div class="page-title">
+                <h4 class="page-title">Role Permission Managemnt</h4>
+            </div>
+        </div>
+         <div class="card-body">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card-box">
+                            <div class="card-block">
+                                <div class="row">
+                                    <div class="col-md-5">
+                                        <div class="input-group mb-3">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text" id="basic-addon1">Role Name</span>
+                                            </div>
+                                            <select class="form-control" id="ddlroleF" name="ddlroleF1"></select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="button" class="btn btn-success" onclick="fnGetFiterData();">Search</button>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="col-md-12 col-sm-12 col-lg-12 col-xl-12" id="dv_usercnt" style="display:none;">
+                                            <div class="dash-widget">
+                                                <span class="dash-widget-bg1"><i class="fa fa-users" aria-hidden="true"></i></span>
+                                                <div class="dash-widget-info text-right">
+                                                    <h3 id="h3cnt">0</h3>
+                                                    <span class="widget-title1" id="sprolename">Role Name</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="table-responsive" id="tbl_userList" style="overflow-x: hidden;">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-9">
+                                        <div class="table-responsive" id="tbl_permissionList" style="overflow-x: hidden;">
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+      </div>
+</div>
+
+
+
+
+
+
